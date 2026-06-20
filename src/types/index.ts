@@ -56,6 +56,17 @@ export interface SkillStep {
   tip: string
 }
 
+export type TemplateCategory = "生活习惯" | "亲子互动" | "学习陪伴" | "情感交流" | "户外活动" | "创意手工"
+
+export interface MissionTemplate {
+  id: string
+  title: string
+  description: string
+  emoji: string
+  category: TemplateCategory
+  isCustom: boolean
+}
+
 export interface Mission {
   id: string
   title: string

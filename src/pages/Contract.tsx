@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, Bookmark, BookOpen } from "lucide-react"
 import { useGameStore } from "@/store/useGameStore"
 import { defaultMissions } from "@/data/missions"
+import TemplateLibrary from "@/components/TemplateLibrary"
 import type { Mission } from "@/types"
 
 const emojiOptions = ["🎯", "🎨", "🏃‍♂️", "🎵", "📝", "🧹", "🌻", "🤗"]
@@ -28,11 +29,15 @@ export default function Contract() {
   const toggleMission = useGameStore((s) => s.toggleMission)
   const addMission = useGameStore((s) => s.addMission)
   const removeMission = useGameStore((s) => s.removeMission)
+  const saveAsTemplate = useGameStore((s) => s.saveAsTemplate)
+  const personalTemplates = useGameStore((s) => s.personalTemplates)
 
   const [showModal, setShowModal] = useState(false)
+  const [showTemplateLibrary, setShowTemplateLibrary] = useState(false)
   const [newTitle, setNewTitle] = useState("")
   const [newDesc, setNewDesc] = useState("")
   const [newEmoji, setNewEmoji] = useState("🎯")
+  const [savedMissionId, setSavedMissionId] = useState<string | null>(null)
 
   useEffect(() => {
     if (missions.length === 0) {
@@ -60,6 +65,18 @@ export default function Contract() {
     setNewDesc("")
     setNewEmoji("🎯")
     setShowModal(false)
+  }
+
+  const handleSaveAsTemplate = (mission: Mission) => {
+    saveAsTemplate(mission)
+    setSavedMissionId(mission.id)
+    setTimeout(() => setSavedMissionId(null), 2000)
+  }
+
+  const isAlreadySaved = (mission: Mission) => {
+    return personalTemplates.some(
+      (t) => t.title === mission.title && t.description === mission.description
+    )
   }
 
   return (
@@ -170,13 +187,47 @@ export default function Contract() {
                       {mission.description}
                     </p>
                   </div>
-                  <button
-                    onClick={() => removeMission(mission.id)}
-                    className="text-red-400 hover:text-red-500 shrink-0 cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => handleSaveAsTemplate(mission)}
+                      disabled={isAlreadySaved(mission)}
+                      className={`cursor-pointer transition-colors ${
+                        savedMissionId === mission.id
+                          ? "text-adventure-teal"
+                          : isAlreadySaved(mission)
+                          ? "text-adventure-teal/40"
+                          : "text-adventure-blue/30 hover:text-adventure-teal"
+                      }`}
+                      title={
+                        isAlreadySaved(mission)
+                          ? "已保存为模板"
+                          : "保存为我的模板"
+                      }
+                    >
+                      <Bookmark className="w-4 h-4" fill={isAlreadySaved(mission) || savedMissionId === mission.id ? "currentColor" : "none"} />
+                    </button>
+                    <button
+                      onClick={() => removeMission(mission.id)}
+                      className="text-red-400 hover:text-red-500 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
+                <AnimatePresence>
+                  {savedMissionId === mission.id && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <p className="font-body text-xs text-adventure-teal mt-2 flex items-center gap-1">
+                        ✅ 已保存到我的模板
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             ))}
           </AnimatePresence>
@@ -186,14 +237,21 @@ export default function Contract() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="mt-6"
+          className="mt-6 flex gap-3"
         >
           <button
+            onClick={() => setShowTemplateLibrary(true)}
+            className="btn-ghost flex-1"
+          >
+            <BookOpen className="w-4 h-4" />
+            从模板添加
+          </button>
+          <button
             onClick={() => setShowModal(true)}
-            className="btn-adventure w-full"
+            className="btn-adventure flex-1"
           >
             <Plus className="w-5 h-5" />
-            添加新契约
+            手动添加
           </button>
         </motion.div>
       </div>
@@ -281,6 +339,15 @@ export default function Contract() {
               </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showTemplateLibrary && (
+          <TemplateLibrary
+            onClose={() => setShowTemplateLibrary(false)}
+            onAdd={(mission) => addMission(mission)}
+          />
         )}
       </AnimatePresence>
     </div>

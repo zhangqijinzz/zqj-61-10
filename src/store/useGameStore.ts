@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { UserProfile, CharacterType, ScenarioResult, Mission, TreeHolePost, Reply } from '@/types'
+import { UserProfile, CharacterType, ScenarioResult, Mission, MissionTemplate, TreeHolePost, Reply } from '@/types'
 import { treeHolePosts } from '@/data/treeHolePosts'
 
 const STORAGE_KEY = 'dad-adventure-state'
@@ -35,6 +35,7 @@ interface GameState {
   userProfile: UserProfile | null
   scenarioResults: ScenarioResult[]
   missions: Mission[]
+  personalTemplates: MissionTemplate[]
   posts: TreeHolePost[]
 }
 
@@ -45,6 +46,8 @@ interface GameActions {
   toggleMission: (missionId: string) => void
   addMission: (mission: Mission) => void
   removeMission: (missionId: string) => void
+  saveAsTemplate: (mission: Mission) => void
+  removeTemplate: (templateId: string) => void
   addPost: (post: TreeHolePost) => void
   addReplyToPost: (postId: string, reply: Reply) => void
   togglePostLike: (postId: string) => void
@@ -59,6 +62,7 @@ export const useGameStore = create<StoreType>()((set, get) => ({
   userProfile: savedState?.userProfile ?? null,
   scenarioResults: savedState?.scenarioResults ?? [],
   missions: savedState?.missions ?? [],
+  personalTemplates: savedState?.personalTemplates ?? [],
   posts: savedState?.posts ?? treeHolePosts,
 
   createProfile: (characterType, nickname) => {
@@ -181,6 +185,28 @@ export const useGameStore = create<StoreType>()((set, get) => ({
     saveToLocalStorage(get())
   },
 
+  saveAsTemplate: (mission) => {
+    const state = get()
+    const template: MissionTemplate = {
+      id: `tpl-custom-${Date.now()}`,
+      title: mission.title,
+      description: mission.description,
+      emoji: mission.emoji,
+      category: "生活习惯",
+      isCustom: true,
+    }
+    set({ personalTemplates: [...state.personalTemplates, template] })
+    saveToLocalStorage(get())
+  },
+
+  removeTemplate: (templateId) => {
+    const state = get()
+    set({
+      personalTemplates: state.personalTemplates.filter((t) => t.id !== templateId),
+    })
+    saveToLocalStorage(get())
+  },
+
   addPost: (post) => {
     const state = get()
     set({ posts: [post, ...state.posts] })
@@ -212,6 +238,7 @@ export const useGameStore = create<StoreType>()((set, get) => ({
       userProfile: null,
       scenarioResults: [],
       missions: [],
+      personalTemplates: [],
       posts: treeHolePosts,
     })
     localStorage.removeItem(STORAGE_KEY)
